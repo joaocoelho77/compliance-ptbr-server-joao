@@ -1,14 +1,14 @@
 # compliance-ptbr-server
 
-Server do **Compliance que fala português**: API do assistente (RAG, guardrails, modelos de linguagem, atendimento humano, avaliação e segurança).
+Server do **Compliance que fala português**, do **THJK Team** (Hacklab Glina 2026, Desafio 7): API do assistente (RAG, guardrails, modelos de linguagem, atendimento humano, avaliação e segurança).
 
 > **Cenário 100% FICTÍCIO** criado para o Hacklab Glina 2026, Desafio 7. Os documentos, regras e nomes ("Estrutura Horizonte") foram inventados pelo time. Não é orientação de investimento nem descreve a Glina ou produto real.
 
 ## 1. Links
 
 - Demo: `TODO(web)` (link público do web)
-- Repositório server (principal): https://github.com/SEU-USUARIO/compliance-ptbr-server
-- Repositório web: https://github.com/SEU-USUARIO/compliance-ptbr-web
+- Repositório server (principal): https://github.com/theoseraphim/compliance-ptbr-server
+- Repositório web: https://github.com/theoseraphim/compliance-ptbr-web
 - Vídeo pitch: `TODO(avaliacao)`
 - Relatório de avaliação holdout: `reports/avaliacao_holdout.json` (`TODO(avaliacao)`; hoje só há `reports/avaliacao_dev.json`, gerado com o provider **fake**)
 
@@ -140,8 +140,8 @@ Estrutura de pastas do time: crie uma pasta `compliance-ptbr` e clone os dois re
 
 ```bash
 mkdir compliance-ptbr && cd compliance-ptbr
-git clone https://github.com/SEU-USUARIO/compliance-ptbr-server.git
-git clone https://github.com/SEU-USUARIO/compliance-ptbr-web.git
+git clone https://github.com/theoseraphim/compliance-ptbr-server.git
+git clone https://github.com/theoseraphim/compliance-ptbr-web.git
 ```
 
 ```bash
@@ -187,7 +187,16 @@ Licença do projeto: [MIT](LICENSE). Dependências e licenças: [THIRD_PARTY_LIC
 
 ## 14. Time
 
-João Pedro Lima Coelho, Kaique Munhoz, Théo Henrique Oliveira Seraphim, Henrique Soares Serra. `TODO(avaliacao)`: o que cada um fez.
+**THJK Team** (Hacklab Glina 2026, Desafio 7):
+
+| Integrante | GitHub |
+|---|---|
+| Théo Henrique Oliveira Seraphim | [@theoseraphim](https://github.com/theoseraphim) |
+| João Pedro Lima Coelho | [@joaocoelho77](https://github.com/joaocoelho77) |
+| Kaique Munhoz | [@Kaique-Munhoz](https://github.com/Kaique-Munhoz) |
+| Henrique Soares Serra | [@henriquesoaresserra-h](https://github.com/henriquesoaresserra-h) |
+
+`TODO(avaliacao)`: o que cada um fez.
 
 ## Trabalho pendente por frente
 
