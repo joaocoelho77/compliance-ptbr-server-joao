@@ -26,7 +26,7 @@
 | limits            | 5.8.0      | MIT                                                | https://limits.readthedocs.org                                                     |
 | numpy             | 2.5.5      | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | https://numpy.org                                                                  |
 | openai            | 3.61.0     | Apache-2.0                                         | https://github.com/openai/openai-python                                            |
-| opentelemetry-api | 1.45.2     | Apache-2.0                                         | https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api |
+| opentelemetry-api | 1.45.3     | Apache-2.0                                         | https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api |
 | packaging         | 26.4       | Apache-2.0 OR BSD-2-Clause                         | https://github.com/pypa/packaging                                                  |
 | pluggy            | 1.7.0      | MIT License                                        | https://github.com/pytest-dev/pluggy                                               |
 | pydantic          | 2.14.4     | MIT                                                | https://github.com/pydantic/pydantic                                               |

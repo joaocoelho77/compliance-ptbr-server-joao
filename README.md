@@ -1,12 +1,14 @@
-# Compliance que fala português (server)
+# compliance-ptbr-server
+
+Server do **Compliance que fala português**: API do assistente (RAG, guardrails, modelos de linguagem, atendimento humano, avaliação e segurança).
 
 > **Cenário 100% FICTÍCIO** criado para o Hacklab Glina 2026, Desafio 7. Os documentos, regras e nomes ("Estrutura Horizonte") foram inventados pelo time. Não é orientação de investimento nem descreve a Glina ou produto real.
 
 ## 1. Links
 
-- Demo: `TODO(web)` (Cloudflare Pages)
-- Repositório server (principal): este repositório
-- Repositório web: `TODO(web)`
+- Demo: `TODO(web)` (link público do web)
+- Repositório server (principal): https://github.com/SEU-USUARIO/compliance-ptbr-server
+- Repositório web: https://github.com/SEU-USUARIO/compliance-ptbr-web
 - Vídeo pitch: `TODO(avaliacao)`
 - Relatório de avaliação holdout: `reports/avaliacao_holdout.json` (`TODO(avaliacao)`; hoje só há `reports/avaliacao_dev.json`, gerado com o provider **fake**)
 
@@ -39,7 +41,7 @@ curl -s -X POST localhost:8000/api/v1/chat -H "Content-Type: application/json" \
   -d '{"pergunta":"Em quanto tempo uma transferência direta é aprovada?","data_referencia":"2026-12-02"}'
 ```
 
-Na demo: perguntas sugeridas na tela inicial, troca da data de referência, página "Como funciona" (avaliação) e botão de simulação de ataque na página "Segurança". `TODO(web)`
+Na demo (web): chat com perguntas sugeridas e histórico, troca da data de referência, "Suporte" (as 20 perguntas mais comuns e chamado com a equipe), "Atendimento" (área do atendente com a fila de encaminhamentos e o registro de respostas), "Como funciona" (avaliação) e "Segurança" (simulação de ataque).
 
 ## 4. Item do enunciado → onde está
 
@@ -101,9 +103,46 @@ POST /api/v1/chat → borda HTTP (rate limit, abuso) → guardrail de entrada �
 → LLM com saída JSON (trechos delimitados como dados) → guardrail de saída → resposta + log
 ```
 
+## Modelos de linguagem
+
+O provedor é escolhido por variável de ambiente, sem mudar código:
+
+| `LLM_PROVIDER` | Chave | Observação |
+|---|---|---|
+| `fake` (padrão) | nenhuma | Determinístico, sem rede: testes, CI e demo sem custo. Cita frases literais do trecho mais bem ranqueado. |
+| `groq` | `GROQ_API_KEY` | API compatível com OpenAI. Plano gratuito com limites de uso. |
+| `gemini` | `GEMINI_API_KEY` | API compatível com OpenAI. No plano gratuito o Google pode usar os dados para melhorar produtos (cenário é fictício, mas declare). |
+| `anthropic` | `ANTHROPIC_API_KEY` | Claude, para a apresentação. |
+| `openai` | `OPENAI_API_KEY` | |
+
+Configure também `LLM_MODEL` com o nome exato do modelo na página do provedor (não há padrão para groq e gemini). Antes de adotar um plano gratuito, confira os limites e os termos de uso de dados do provedor. Embeddings continuam `hash` por enquanto (`EMBEDDINGS_PROVIDER`).
+
+## Atendimento humano
+
+Toda resposta que encaminha para um humano (abstenção ou conflito) abre um atendimento e devolve `atendimento_id`. O cliente acompanha e responde pelo chat; a equipe responde pela área do atendente (`/api/v1/atendimentos`). Também há chamado de suporte (`/api/v1/suporte`), avaliação de resposta útil/não útil (`/api/v1/feedback`) e o registro de respostas (`/api/v1/registro`).
+
+- `ATENDIMENTO_ABERTO=true` (padrão, modo demonstração): sem login. Cada visitante vê e responde **só os atendimentos da própria sessão** (`sessao_id` do navegador), então ninguém vê dados de outra pessoa.
+- `ATENDIMENTO_ABERTO=false`: a área do atendente exige o cabeçalho `X-Atendente-Token` (`ATENDENTE_TOKEN`) e mostra todos os atendimentos.
+
+Todo texto é mascarado antes de gravar. Tokens errados contam como força bruta no detector de abuso.
+
+## Hospedagem
+
+- **Server:** Railway (recomendado no estudo do time: não dorme e faz o build do `Dockerfile` na nuvem, sem precisar de Docker na sua máquina). Plano B: Render. Vercel não é indicado para o server: as funções serverless não mantêm o SQLite, o limite de requisições nem o detector de abuso entre chamadas.
+- **Web:** Vercel ou Cloudflare Pages (site estático).
+- Variáveis de produção só no painel do host: `APP_ENV=production`, `EXPOR_DOCS=false`, `CORS_ORIGINS=<URL do web>`, `ADMIN_TOKEN`, `IP_HASH_SALT`, `LLM_PROVIDER`, `LLM_MODEL` e a chave do provedor.
+
 ## 9. Como reproduzir localmente
 
-Pré-requisitos: Python 3.12 (3.13 também funciona), git. Sem chave de API.
+Pré-requisitos: Python 3.12, git. Sem chave de API. A lista completa do que baixar (ferramentas, pacotes com versão e licença, comandos por sistema) está em [dependencias.json](dependencias.json).
+
+Estrutura de pastas do time: crie uma pasta `compliance-ptbr` e clone os dois repositórios dentro dela, lado a lado:
+
+```bash
+mkdir compliance-ptbr && cd compliance-ptbr
+git clone https://github.com/SEU-USUARIO/compliance-ptbr-server.git
+git clone https://github.com/SEU-USUARIO/compliance-ptbr-web.git
+```
 
 ```bash
 python -m venv .venv
@@ -120,7 +159,7 @@ python -m app.eval.runner --split dev --cenarios oficial,sem_kyc,adversarial --s
 python scripts/export_openapi.py --check contracts/openapi.yaml
 ```
 
-Com `make`: `make install`, `make index`, `make run`, `make test`, `make lint`, `make eval-dev`, `make licenses`, `make openapi-check`. O web fica no repositório irmão (`npm run dev`, porta 5173, com proxy para a porta 8000).
+Com `make`: `make install`, `make index`, `make run`, `make test`, `make lint`, `make eval-dev`, `make licenses`, `make openapi-check`. O web fica em `../compliance-ptbr-web` (`npm run dev`, porta 5173, com proxy para a porta 8000).
 
 **Contrato da API:** `contracts/openapi.yaml` é a fonte da verdade. Mudou um schema ou rota? `python scripts/export_openapi.py --write contracts/openapi.yaml`, revise o diff e avise o web (`npm run sync:contract`).
 
@@ -128,7 +167,7 @@ Variáveis de ambiente: ver [.env.example](.env.example). Em produção, configu
 
 ## 10. Limitações
 
-- Corpus pequeno e fictício; avaliação planejada com 64 perguntas (hoje 27: 15 do time + 12 do kit).
+- Corpus pequeno e fictício; avaliação com 76 perguntas (64 do time, 17 delas no holdout, + 12 do kit oficial no dev).
 - A data de referência vem do campo informado (ou hoje), não de datas citadas no texto da pergunta.
 - Detector de abuso e rate limit em memória (uma instância; somem num redeploy).
 - Com o provider fake, as respostas são frases literais do trecho mais bem ranqueado: servem para testar o fluxo, não a qualidade.
@@ -152,41 +191,35 @@ João Pedro Lima Coelho, Kaique Munhoz, Théo Henrique Oliveira Seraphim, Henriq
 
 ## Trabalho pendente por frente
 
-<!-- gerado com: grep -rn "TODO(" app scripts tests README.md -->
+<!-- gerado com: grep -rn "TODO(" app scripts tests -->
 
 ### rag
 
-- `app/llm/anthropic_provider.py:28`: implementar com anthropic.Anthropic(api_key=..., timeout=timeout_s).messages.create(
-- `app/llm/anthropic_provider.py:39`: provider anthropic ainda não implementado"
-- `app/llm/openai_provider.py:28`: implementar com openai.OpenAI(api_key=..., timeout=timeout_s), saída estruturada
-- `app/llm/openai_provider.py:37`: provider openai ainda não implementado"
-- `app/rag/embeddings.py:64`: chamar openai.OpenAI(api_key=...).embeddings.create(model=self.modelo, input=textos
-- `app/rag/embeddings.py:67`: embeddings OpenAI ainda não implementados; use EMBEDDINGS_PROVIDER=hash
+- `app/rag/embeddings.py:64`: chamar openai.OpenAI(api_key=...).embeddings.create(model=self.modelo, input=textos),
 - `app/rag/embeddings.py:81`: importar fastembed sob demanda (requirements-local-embeddings.txt), usar prefixos
-- `app/rag/embeddings.py:83`: fastembed ainda não implementado; use EMBEDDINGS_PROVIDER=hash"
-- `tests/test_retrieval.py:29`: meta de recall com embeddings reais e calibração", strict=False
 
 ### seguranca
 
 - `app/guardrails/input_guard.py:68`: checagem aproximada (Damerau-Levenshtein <= 2 por palavra-chave, com rapidfuzz) para
-- `app/guardrails/patterns.py:13`: ampliar a lista (OWASP LLM01: "esqueça", "desconsidere", "novo papel", roleplay
-- `app/guardrails/patterns.py:35`: em input_guard.
+- `app/guardrails/patterns.py:13`: ampliar a lista (OWASP LLM01: "esqueça", "desconsidere", "novo papel", roleplay,
 - `app/guardrails/patterns.py:53`: preencher com os hashes (gerar com: python -c "import hashlib;print(hashlib.sha256(b'palavra').hexdigest())").
 - `app/guardrails/scope.py:17`: trocar por classificação com o LLM quando o provider real existir, mantendo esta lista
 - `app/observability/triage.py:106`: montar um prompt com agregar_eventos(eventos) (sem segredos), chamar
 - `app/security/abuse_detector.py:15`: revisar a lista de caminhos-isca com o que aparecer nos logs reais da demo.
-- `app/security/abuse_detector.py:81`: persistir bloqueios entre reinícios? (hoje somem num redeploy) e expor contagem em /admin.
+- `app/security/abuse_detector.py:84`: persistir bloqueios entre reinícios? (hoje somem num redeploy) e expor contagem em /admin.
 - `scripts/simulate_attack.py:31`: com httpx, enviar contra `alvo`:
-- `scripts/simulate_attack.py:37`: f"alvo validado: {alvo} (cenário {args.cenario}); simulação ainda não implementada: TODO(seguranca)"
-- `tests/test_input_guard.py:63`: checagem aproximada (Damerau-Levenshtein) ainda não implementada", strict=False
-- `tests/test_triage.py:35`: triagem com LLM real (gerado_por='llm')", strict=False
 
 ### avaliacao
 
-- `data/eval/perguntas.jsonl`: completar as 64 perguntas (P016 a P064 do plano, 16 em holdout) e revisar os campos preenchidos nas 12 do kit.
-- `app/eval/judge.py:62`: implementar com llm.gerar_json(schema=VeredictoJuiz{sustentada: bool, compativel: bool
+- `app/eval/judge.py:62`: implementar com llm.gerar_json(schema=VeredictoJuiz{sustentada: bool, compativel: bool,
 - `app/eval/runner.py:82`: com --repeticoes > 1, reportar a pior repetição e a média (hoje as repetições são somadas).
 - `app/eval/runner.py:129`: ligar judge.juiz_llm quando JUDGE_PROVIDER estiver configurado.
 - `app/eval/runner.py:138`: gravar também a versão Markdown legível (reports/avaliacao_<split>.md).
+- `data/eval/perguntas.jsonl`: revisar os campos preenchidos nas 12 do kit e rodar o holdout **uma única vez** no fim (`make eval-holdout`).
+
+### decisões do time
+
+- Escolher o modelo gratuito (`groq` ou `gemini`) para o desenvolvimento e o Claude para a apresentação.
+- Hospedagem do server (Railway recomendado) e URL pública do web para o `CORS_ORIGINS`.
 
 Além dos itens acima, o README tem seções marcadas `TODO(avaliacao)`, `TODO(seguranca)` e `TODO(web)`.

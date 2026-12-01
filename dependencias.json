@@ -1,0 +1,222 @@
+{
+  "projeto": "compliance-ptbr-server",
+  "descricao": "Tudo o que precisa ser baixado para desenvolver o server. Gerado a partir do ambiente instalado; a fonte da verdade das versões Python continua sendo requirements.txt e requirements-dev.txt.",
+  "atualizado_em": "2026-12-01",
+  "estrutura_de_pastas": {
+    "pasta_raiz": "compliance-ptbr",
+    "repositorios": [
+      "compliance-ptbr/compliance-ptbr-server",
+      "compliance-ptbr/compliance-ptbr-web"
+    ],
+    "observacao": "Clone os dois repositórios lado a lado dentro de compliance-ptbr: o web lê o contrato em ../compliance-ptbr-server."
+  },
+  "ferramentas": [
+    {
+      "nome": "Git",
+      "versao": "2.40 ou mais nova",
+      "obrigatorio": true,
+      "uso": "clonar e versionar os repositórios",
+      "instalar": {
+        "windows": "winget install --id Git.Git -e",
+        "macos": "brew install git",
+        "linux": "sudo apt install git"
+      },
+      "site": "https://git-scm.com/downloads"
+    },
+    {
+      "nome": "Python",
+      "versao": "3.12",
+      "obrigatorio": true,
+      "uso": "rodar o server (API, RAG, guardrails, avaliação)",
+      "instalar": {
+        "windows": "winget install --id Python.Python.3.12 --scope user",
+        "macos": "brew install python@3.12",
+        "linux": "sudo apt install python3.12 python3.12-venv"
+      },
+      "site": "https://www.python.org/downloads/"
+    },
+    {
+      "nome": "GitHub CLI",
+      "versao": "mais recente",
+      "obrigatorio": false,
+      "uso": "criar PRs e repositórios pela linha de comando",
+      "instalar": {
+        "windows": "winget install --id GitHub.cli",
+        "macos": "brew install gh",
+        "linux": "ver https://cli.github.com/"
+      },
+      "site": "https://cli.github.com/"
+    },
+    {
+      "nome": "Docker Desktop",
+      "versao": "mais recente",
+      "obrigatorio": false,
+      "uso": "testar a imagem do server localmente (o Railway e o CI fazem o build sem precisar dele na sua máquina)",
+      "instalar": {
+        "windows": "winget install --id Docker.DockerDesktop (exige WSL 2)",
+        "macos": "brew install --cask docker",
+        "linux": "ver https://docs.docker.com/engine/install/"
+      },
+      "site": "https://www.docker.com/products/docker-desktop/"
+    },
+    {
+      "nome": "GNU Make",
+      "versao": "qualquer",
+      "obrigatorio": false,
+      "uso": "atalhos do Makefile (no Windows dá para usar os comandos por extenso do README)",
+      "instalar": {
+        "windows": "winget install --id GnuWin32.Make",
+        "macos": "já vem com as Command Line Tools",
+        "linux": "sudo apt install make"
+      },
+      "site": "https://www.gnu.org/software/make/"
+    }
+  ],
+  "dependencias_python": {
+    "execucao": [
+      {
+        "pacote": "fastapi",
+        "versao": "0.165.0",
+        "licenca": "MIT"
+      },
+      {
+        "pacote": "uvicorn[standard]",
+        "versao": "0.55.0",
+        "licenca": "BSD-3-Clause"
+      },
+      {
+        "pacote": "pydantic",
+        "versao": "2.14.4",
+        "licenca": "MIT"
+      },
+      {
+        "pacote": "pydantic-settings",
+        "versao": "2.16.3",
+        "licenca": "MIT"
+      },
+      {
+        "pacote": "PyYAML",
+        "versao": "6.0.4",
+        "licenca": "MIT License"
+      },
+      {
+        "pacote": "numpy",
+        "versao": "2.5.5",
+        "licenca": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+      },
+      {
+        "pacote": "bm25s",
+        "versao": "0.3.17",
+        "licenca": "MIT License"
+      },
+      {
+        "pacote": "httpx",
+        "versao": "0.29.0",
+        "licenca": "BSD-3-Clause"
+      },
+      {
+        "pacote": "slowapi",
+        "versao": "0.1.10",
+        "licenca": "MIT License"
+      },
+      {
+        "pacote": "secure",
+        "versao": "2.0.2",
+        "licenca": "MIT"
+      },
+      {
+        "pacote": "structlog",
+        "versao": "26.1.0",
+        "licenca": "MIT OR Apache-2.0"
+      },
+      {
+        "pacote": "anthropic",
+        "versao": "2.15.0",
+        "licenca": "Apache Software License"
+      },
+      {
+        "pacote": "openai",
+        "versao": "3.61.0",
+        "licenca": "Apache-2.0"
+      },
+      {
+        "pacote": "rapidfuzz",
+        "versao": "3.14.6",
+        "licenca": "MIT"
+      },
+      {
+        "pacote": "tzdata",
+        "versao": "2026.6",
+        "licenca": "Apache-2.0"
+      }
+    ],
+    "desenvolvimento": [
+      {
+        "pacote": "pytest",
+        "versao": "9.2.0",
+        "licenca": "MIT"
+      },
+      {
+        "pacote": "ruff",
+        "versao": "0.17.6",
+        "licenca": "MIT"
+      },
+      {
+        "pacote": "pip-licenses",
+        "versao": "5.5.5",
+        "licenca": "MIT"
+      }
+    ],
+    "proibidas": "qualquer GPL, AGPL ou LGPL (ex.: psycopg, psycopg2-binary). O CI falha se aparecerem."
+  },
+  "variaveis_de_ambiente": {
+    "arquivo_modelo": ".env.example",
+    "chaves_de_api_opcionais": [
+      {
+        "variavel": "GROQ_API_KEY",
+        "provedor": "Groq",
+        "onde_obter": "https://console.groq.com/keys",
+        "usar_com": "LLM_PROVIDER=groq"
+      },
+      {
+        "variavel": "GEMINI_API_KEY",
+        "provedor": "Google Gemini",
+        "onde_obter": "https://aistudio.google.com/apikey",
+        "usar_com": "LLM_PROVIDER=gemini"
+      },
+      {
+        "variavel": "ANTHROPIC_API_KEY",
+        "provedor": "Anthropic (Claude)",
+        "onde_obter": "https://console.anthropic.com/",
+        "usar_com": "LLM_PROVIDER=anthropic"
+      },
+      {
+        "variavel": "OPENAI_API_KEY",
+        "provedor": "OpenAI",
+        "onde_obter": "https://platform.openai.com/api-keys",
+        "usar_com": "LLM_PROVIDER=openai"
+      }
+    ],
+    "observacao": "Sem chave nenhuma tudo roda com LLM_PROVIDER=fake. Chaves só no .env local (está no .gitignore) ou no painel do host."
+  },
+  "passos": {
+    "windows": [
+      "py -3.12 -m venv .venv  (ou: python -m venv .venv)",
+      ".venv\\Scripts\\activate",
+      "pip install -r requirements-dev.txt",
+      "copy .env.example .env",
+      "python scripts/validate_corpus.py",
+      "python scripts/build_index.py --cenario oficial",
+      "pytest -q",
+      "uvicorn app.main:app --reload --port 8000"
+    ],
+    "macos_linux": [
+      "python3.12 -m venv .venv",
+      "source .venv/bin/activate",
+      "pip install -r requirements-dev.txt",
+      "cp .env.example .env",
+      "make validate && make index && make test",
+      "make run"
+    ]
+  }
+}
