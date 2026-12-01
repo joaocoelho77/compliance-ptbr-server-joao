@@ -1,5 +1,5 @@
 [project]
-name = "compliance-que-fala-portugues-server"
+name = "compliance-ptbr-server"
 version = "0.1.0"
 description = "Assistente de compliance com RAG, citações verificáveis e abstenção (Hacklab Glina 2026, Desafio 7). Cenário 100% fictício."
 requires-python = ">=3.12"
