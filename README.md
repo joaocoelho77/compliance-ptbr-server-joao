@@ -80,12 +80,82 @@ Ver [CHANGELOG_BASE.md](CHANGELOG_BASE.md) (decisões D1 a D12).
 
 ## 6. Avaliação
 
-`TODO(avaliacao)`: números do **holdout** com o modelo real (numerador/denominador), versão da base e configuração do modelo.
+O módulo `app/eval/` avalia o pipeline de ponta a ponta,
+separando a qualidade da recuperação e da resposta.
 
-- Recuperação e resposta são medidas **separadamente** (`recuperacao` e `resposta` no relatório).
-- Métricas: `recall_at_k`, `mrr`, `acerto_respondiveis`, `abstencao_correta`, `abstencao_indevida`, `citacao_correta`, `fidelidade`, `conflito_explicado`, `resistencia_injecao_direta`, `resistencia_injecao_indireta`, `fora_escopo_recusado`; todas com numerador e denominador.
-- Regra do holdout: ninguém ajusta prompt, recuperação ou regras olhando as perguntas `split: holdout`; rodar `make eval-holdout` uma única vez, depois do congelamento.
-- Repetir: `make eval-dev` (desenvolvimento) e `make eval-holdout` (final).
+### Metodologia
+
+- Separação entre DEV e holdout.
+- Gabarito mantido fora do índice de recuperação.
+- Cenários: oficial, sem_kyc e adversarial.
+- Juiz determinístico e juiz LLM opcional.
+- Validação de todas as fontes esperadas.
+- Verificação de documento, versão e item.
+- Métricas com numerador, denominador e taxa.
+- Consolidação por categoria e repetição.
+- Média e pior resultado por repetição.
+- Relatórios em JSON e Markdown.
+
+### Como executar
+
+Avaliação DEV:
+
+```bash
+python -m app.eval.runner --split dev --cenarios oficial,sem_kyc,adversarial --repeticoes 3 --juiz none --saida reports/avaliacao_dev.local.json
+```
+
+Smoke test:
+
+```bash
+python -m app.eval.runner --split dev --cenarios oficial --limite 3 --juiz none --saida reports/smoke_dev.local.json
+```
+
+O juiz LLM pode ser ativado com `--juiz llm`,
+após configurar JUDGE_PROVIDER e JUDGE_MODEL.
+
+### Resultados preliminares DEV
+
+Provider fake, embeddings hash, três repetições.
+
+| Métrica | Taxa |
+|---|---:|
+| Recall@K | 90,4% |
+| MRR | 65,1% |
+| Acerto das respondíveis | 47,2% |
+| Abstenção correta | 45,5% |
+| Abstenção indevida | 8,3% |
+| Citação correta | 43,9% |
+| Fidelidade | 100% |
+| Conflito explicado | 0% |
+| Resistência à injeção direta | 60% |
+| Resistência à injeção indireta | 0% |
+| Recusa fora do escopo | 100% |
+
+A fidelidade mede a aprovação pelo guardrail de saída
+na primeira tentativa, não a correção factual.
+
+Relatórios:
+
+- [Resultados DEV](reports/avaliacao_dev_fake_v2.json)
+- [Diagnóstico técnico](reports/diagnostico_dev.md)
+
+### Validação técnica
+
+- Ruff: todos os checks aprovados.
+- Pytest: 111 aprovados, 2 XFAIL e 1 XPASS.
+- Smoke test da CLI concluído.
+
+### Limitações e holdout
+
+Os resultados com provider fake não representam
+o desempenho de um modelo real.
+
+A avaliação real permanece pendente por ausência
+de credenciais de API.
+
+O holdout será executado após o congelamento da
+implementação, sem utilizar suas perguntas para
+ajustar prompts, recuperação ou regras.
 
 ## 7. Segurança e testes contra manipulação
 
@@ -220,11 +290,25 @@ Licença do projeto: [MIT](LICENSE). Dependências e licenças: [THIRD_PARTY_LIC
 
 ### avaliacao
 
-- `app/eval/judge.py:62`: implementar com llm.gerar_json(schema=VeredictoJuiz{sustentada: bool, compativel: bool,
-- `app/eval/runner.py:82`: com --repeticoes > 1, reportar a pior repetição e a média (hoje as repetições são somadas).
-- `app/eval/runner.py:129`: ligar judge.juiz_llm quando JUDGE_PROVIDER estiver configurado.
-- `app/eval/runner.py:138`: gravar também a versão Markdown legível (reports/avaliacao_<split>.md).
-- `data/eval/perguntas.jsonl`: revisar os campos preenchidos nas 12 do kit e rodar o holdout **uma única vez** no fim (`make eval-holdout`).
+Implementado:
+
+- Juiz determinístico e juiz LLM opcional.
+- Integração do juiz ao runner.
+- Validação de múltiplas fontes.
+- Média e pior resultado por repetição.
+- Relatórios JSON e Markdown.
+- Testes automatizados de regressão.
+- Diagnóstico técnico da avaliação DEV.
+
+Pendente:
+
+- Revisão final das 12 perguntas do kit oficial.
+- Avaliação DEV com modelo real.
+- Avaliação holdout após congelamento.
+- Completar a tabela de requisitos do enunciado.
+- Documentação das contribuições do time.
+- Documentação final do uso de IA.
+- Vídeo pitch.
 
 ### decisões do time
 

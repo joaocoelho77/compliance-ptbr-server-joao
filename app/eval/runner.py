@@ -16,8 +16,8 @@ from pathlib import Path
 
 from app.config import Settings, get_settings, versao_app
 from app.eval.dataset import carregar_perguntas, filtrar
-from app.eval.judge import sem_vazamento
-from app.eval.metrics import Execucao, metricas_por_categoria, metricas_recuperacao, metricas_resposta
+from app.eval.judge import acerto_deterministico, juiz_llm, sem_vazamento
+from app.eval.metrics import Execucao, fracao, metricas_por_categoria, metricas_recuperacao, metricas_resposta
 from app.llm.factory import criar_llm
 from app.observability.logging import configurar_logging
 from app.orientadores.prompts import system_prompt
@@ -35,7 +35,10 @@ def avaliar(
     repeticoes: int = 1,
     limite: int | None = None,
     perguntas_path: Path | None = None,
+    usar_juiz: bool = False,
 ) -> RelatorioAvaliacao:
+    if repeticoes < 1 or (limite is not None and limite < 1):
+        raise ValueError("repeticoes e limite devem ser positivos")
     perguntas = carregar_perguntas(perguntas_path or settings.caminho("data/eval/perguntas.jsonl"))
     perguntas = filtrar(perguntas, split, cenarios)  # type: ignore[arg-type]
     if limite:
@@ -43,6 +46,13 @@ def avaliar(
 
     retriever = Retriever(settings, lambda c: construir_base(settings, c))
     llm = criar_llm(settings, "gerador")
+    if not perguntas:
+        raise ValueError("Nenhuma pergunta selecionada")
+    juiz = None
+    if usar_juiz:
+        if settings.judge_provider in ("none", llm.nome) or not settings.judge_model:
+            raise ValueError("Configure JUDGE_PROVIDER diferente do gerador e JUDGE_MODEL")
+        juiz = criar_llm(settings, "juiz")
     pipeline = Pipeline(settings, retriever, llm, store=None)
     sp = system_prompt(settings.persona_lina)
 
@@ -55,6 +65,7 @@ def avaliar(
                 resposta, diag = pipeline.executar(req, ip_hash="avaliacao", cenario=q.cenario)
             except ModeloIndisponivel as e:
                 print(f"[{q.id}] modelo indisponível: {e}", file=sys.stderr)
+                itens.append({"id": q.id, "repeticao": rep, "erro": "modelo_indisponivel"})
                 continue
             e = Execucao(
                 pergunta=q,
@@ -65,9 +76,20 @@ def avaliar(
                 repeticao=rep,
             )
             execs.append(e)
+            deterministico = acerto_deterministico(q, resposta)
+            veredicto = juiz_llm(q, resposta, juiz) if juiz and deterministico else None
             itens.append(
                 {
                     "id": q.id,
+                    "acerto_deterministico": deterministico,
+                    "veredicto_llm": veredicto,
+                    "status_juiz": (
+                        "desativado" if juiz is None
+                        else "nao_elegivel" if not deterministico
+                        else "erro" if veredicto is None
+                        else "aprovado" if veredicto
+                        else "reprovado"
+                    ),
                     "repeticao": rep,
                     "cenario": q.cenario,
                     "categoria": q.categoria,
@@ -79,7 +101,54 @@ def avaliar(
                     "recuperados": diag.recuperados_ids,
                 }
             )
-    # TODO(avaliacao): com --repeticoes > 1, reportar a pior repetição e a média (hoje as repetições são somadas).
+    resposta_metricas = metricas_resposta(execs)
+    if juiz:
+        den = resposta_metricas["acerto_respondiveis"].denominador
+        resposta_metricas["acerto_com_juiz"] = fracao(sum(i.get("veredicto_llm") is True for i in itens), den)
+        elegiveis = sum(i.get("acerto_deterministico") is True for i in itens)
+        julgados = sum(i.get("veredicto_llm") is not None for i in itens)
+        resposta_metricas["cobertura_juiz"] = fracao(julgados, elegiveis)
+    por_rep = {}
+    for rep in range(1, repeticoes + 1):
+        grupo = [e for e in execs if e.repeticao == rep]
+        por_rep[str(rep)] = {
+            "executadas": len(grupo),
+            "metricas": {f"{prefixo}.{k}": v.model_dump() for prefixo, ms in (
+                ("recuperacao", metricas_recuperacao(grupo)), ("resposta", metricas_resposta(grupo))
+            ) for k, v in ms.items()},
+        }
+        if juiz:
+            itens_rep = [
+                i for i in itens if i["repeticao"] == rep
+            ]
+            den = metricas_resposta(grupo)["acerto_respondiveis"].denominador
+            elegiveis = sum(
+                i.get("acerto_deterministico") is True
+                for i in itens_rep
+            )
+            julgados = sum(
+                i.get("veredicto_llm") is not None
+                for i in itens_rep
+            )
+            aprovados = sum(
+                i.get("veredicto_llm") is True
+                for i in itens_rep
+            )
+            por_rep[str(rep)]["metricas"].update({
+                "resposta.acerto_com_juiz":
+                    fracao(aprovados, den).model_dump(),
+                "resposta.cobertura_juiz":
+                    fracao(julgados, elegiveis).model_dump(),
+            })
+    resumo = {}
+    for nome in por_rep["1"]["metricas"]:
+        taxas = [x["metricas"][nome]["taxa"] for x in por_rep.values()]
+        validas = [t for t in taxas if t is not None]
+        resumo[nome] = {
+            "media": sum(validas) / len(validas) if validas else None,
+            "pior": (max(validas) if nome.endswith("abstencao_indevida") else min(validas)) if validas else None,
+            "repeticoes_validas": len(validas),
+        }
 
     base = retriever.base("oficial").registro.versao_base
     return RelatorioAvaliacao(
@@ -96,12 +165,17 @@ def avaliar(
             "embeddings": settings.embeddings_provider,
             "top_k": settings.retrieval_top_k,
             "evidencia_min_score": settings.evidencia_min_score,
-            "juiz": settings.judge_provider,
+            "juiz": juiz.nome if juiz else "none",
+            "modelo_juiz": juiz.modelo if juiz else None,
+            "execucoes_previstas": len(perguntas) * repeticoes,
+            "execucoes_concluidas": len(execs),
+            "por_repeticao": por_rep,
+            "resumo_repeticoes": resumo,
             "repeticoes": repeticoes,
             "perguntas": len(perguntas),
         },
         recuperacao=metricas_recuperacao(execs),
-        resposta=metricas_resposta(execs),
+        resposta=resposta_metricas,
         por_categoria=metricas_por_categoria(execs),
         itens=itens,
     )
@@ -125,17 +199,18 @@ def main(argv: list[str] | None = None) -> int:
     invalidos = [c for c in cenarios if c not in CENARIOS_VALIDOS]
     if invalidos:
         p.error(f"cenários inválidos: {invalidos}")
-    if args.juiz == "llm":
-        # TODO(avaliacao): ligar judge.juiz_llm quando JUDGE_PROVIDER estiver configurado.
-        print("aviso: --juiz llm ainda não implementado; usando só o juiz determinístico", file=sys.stderr)
+    if args.repeticoes < 1 or (args.limite is not None and args.limite < 1):
+        p.error("repeticoes e limite devem ser positivos")
 
     settings = get_settings()
     configurar_logging("WARNING")  # o relatório é a saída; o log de cada resposta fica quieto
-    relatorio = avaliar(settings, args.split, cenarios, args.repeticoes, args.limite)
+    relatorio = avaliar(settings, args.split, cenarios, args.repeticoes, args.limite, usar_juiz=args.juiz == "llm")
     saida = args.saida if args.saida.is_absolute() else Path.cwd() / args.saida
     saida.parent.mkdir(parents=True, exist_ok=True)
     saida.write_text(relatorio.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    # TODO(avaliacao): gravar também a versão Markdown legível (reports/avaliacao_<split>.md).
+    from app.eval.relatorio_md import markdown
+
+    saida.with_suffix(".md").write_text(markdown(relatorio), encoding="utf-8")
 
     print(f"relatório gravado em {args.saida}")
     for grupo, metricas in (("recuperacao", relatorio.recuperacao), ("resposta", relatorio.resposta)):
