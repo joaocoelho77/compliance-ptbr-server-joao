@@ -1,0 +1,38 @@
+"""Alerta de incidente a partir de eventos sintéticos (provider fake)."""
+
+import random
+
+import pytest
+
+from app.api.routes_seguranca import eventos_sinteticos
+from app.llm.fake_provider import FakeLLM
+from app.observability.triage import triar
+from app.schemas import AlertaIncidente
+
+
+def test_eventos_sinteticos_geram_alerta_valido(settings):
+    eventos = eventos_sinteticos(settings, random.Random(7))
+    alerta = triar(eventos, FakeLLM(), simulado=True)
+    AlertaIncidente.model_validate(alerta.model_dump())
+    assert alerta.simulado
+    assert alerta.severidade in ("media", "alta", "critica")
+    assert alerta.o_que_aconteceu and alerta.acao_imediata and alerta.evidencias
+
+
+def test_llm_falhando_usa_regras(settings):
+    alerta = triar(eventos_sinteticos(settings, random.Random(1)), FakeLLM(falhar=True), simulado=True)
+    assert alerta.gerado_por == "regras"
+
+
+def test_simulacao_pela_api(client):
+    r = client.post("/api/v1/seguranca/simulacao")
+    assert r.status_code == 200
+    alerta = r.json()["alerta"]
+    assert alerta["simulado"] is True
+    assert client.get("/api/v1/seguranca/alertas").json()["alertas"][0]["id"] == alerta["id"]
+
+
+@pytest.mark.xfail(reason="TODO(seguranca): triagem com LLM real (gerado_por='llm')", strict=False)
+def test_triagem_com_llm_gera_alerta_llm(settings):
+    alerta = triar(eventos_sinteticos(settings, random.Random(3)), FakeLLM(), simulado=True)
+    assert alerta.gerado_por == "llm"
