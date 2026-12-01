@@ -1,0 +1,1080 @@
+# Contrato da API do server (FONTE DA VERDADE). Gerado por scripts/export_openapi.py --write.
+# Não editar à mão: mude app/schemas.py ou as rotas, regenere e revise o diff no PR.
+# O web copia este arquivo com `npm run sync:contract`.
+openapi: 3.1.0
+info:
+  title: Compliance que fala português (server)
+  description: API do assistente de compliance da Estrutura Horizonte, cenário 100% FICTÍCIO do Hacklab Glina 2026 (Desafio
+    7). Responde só com base nos documentos oficiais do cenário, sempre com a fonte; na dúvida, encaminha para um humano.
+  license:
+    name: MIT
+  version: '1'
+paths:
+  /health:
+    get:
+      tags:
+      - saude
+      summary: Vida do serviço
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/v1/meta:
+    get:
+      tags:
+      - saude
+      summary: Metadados da demo
+      operationId: meta_api_v1_meta_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meta'
+  /api/v1/chat:
+    post:
+      tags:
+      - chat
+      summary: Perguntar ao assistente
+      operationId: chat_api_v1_chat_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PerguntaRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespostaChat'
+        '403':
+          description: Endereço bloqueado temporariamente por varredura ou força bruta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Limite de requisições excedido (10/min e 60/h por IP)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroLimite'
+        '503':
+          description: Modelo indisponível; o web mostra uma abstenção amigável
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroModelo'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documentos:
+    get:
+      tags:
+      - documentos
+      summary: Documentos do cenário com vigência na data
+      operationId: listar_documentos_api_v1_documentos_get
+      parameters:
+      - name: data_referencia
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          description: 'Padrão: hoje em America/Sao_Paulo'
+          title: Data Referencia
+        description: 'Padrão: hoje em America/Sao_Paulo'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaDocumentos'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/documentos/{doc_id}/versoes/{versao}:
+    get:
+      tags:
+      - documentos
+      summary: Documento completo, com itens
+      operationId: obter_documento_api_v1_documentos__doc_id__versoes__versao__get
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Z]{2,5}$
+          examples:
+          - REG
+          title: Doc Id
+      - name: versao
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^\d+(\.\d+)+$
+          examples:
+          - '2.0'
+          title: Versao
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentoCompleto'
+        '404':
+          description: Documento ou versão inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/avaliacao:
+    get:
+      tags:
+      - avaliacao
+      summary: Último relatório de avaliação
+      operationId: avaliacao_api_v1_avaliacao_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelatorioAvaliacao'
+        '404':
+          description: Nenhum relatório disponível
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/seguranca/alertas:
+    get:
+      tags:
+      - seguranca
+      summary: Últimos alertas de incidente (sem dados sensíveis)
+      operationId: alertas_api_v1_seguranca_alertas_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaAlertas'
+  /api/v1/seguranca/simulacao:
+    post:
+      tags:
+      - seguranca
+      summary: Simular um ataque com dados sintéticos e gerar o alerta
+      description: Gera eventos sintéticos em memória (endereços da faixa de documentação 203.0.113.0/24, sem tráfego real)
+        e roda a triagem. Nenhum sistema real é atacado.
+      operationId: simulacao_api_v1_seguranca_simulacao_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespostaSimulacao'
+        '429':
+          description: Limite de 2 simulações por minuto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroLimite'
+  /api/v1/admin/triagem:
+    post:
+      tags:
+      - admin
+      summary: Triagem dos eventos reais da última janela
+      operationId: triagem_api_v1_admin_triagem_post
+      parameters:
+      - name: x-admin-token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Admin-Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespostaSimulacao'
+        '401':
+          description: Token administrativo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Rotas administrativas desativadas ou endereço bloqueado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Limite de 5 requisições por minuto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroLimite'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/eventos:
+    get:
+      tags:
+      - admin
+      summary: Eventos de segurança recentes (24 h)
+      operationId: eventos_api_v1_admin_eventos_get
+      parameters:
+      - name: x-admin-token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Admin-Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaEventos'
+        '401':
+          description: Token administrativo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Rotas administrativas desativadas ou endereço bloqueado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Limite de 5 requisições por minuto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroLimite'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    AlertaIncidente:
+      properties:
+        id:
+          type: string
+          title: Id
+        gerado_em:
+          type: string
+          format: date-time
+          title: Gerado Em
+        severidade:
+          type: string
+          enum:
+          - baixa
+          - media
+          - alta
+          - critica
+          title: Severidade
+        titulo:
+          type: string
+          title: Titulo
+        resumo:
+          type: string
+          title: Resumo
+        o_que_aconteceu:
+          items:
+            type: string
+          type: array
+          title: O Que Aconteceu
+        onde_olhar:
+          items:
+            type: string
+          type: array
+          title: Onde Olhar
+        acao_imediata:
+          items:
+            type: string
+          type: array
+          title: Acao Imediata
+        evidencias:
+          items:
+            type: string
+          type: array
+          title: Evidencias
+        periodo_inicio:
+          type: string
+          format: date-time
+          title: Periodo Inicio
+        periodo_fim:
+          type: string
+          format: date-time
+          title: Periodo Fim
+        gerado_por:
+          type: string
+          enum:
+          - llm
+          - regras
+          title: Gerado Por
+        simulado:
+          type: boolean
+          title: Simulado
+      type: object
+      required:
+      - id
+      - gerado_em
+      - severidade
+      - titulo
+      - resumo
+      - o_que_aconteceu
+      - onde_olhar
+      - acao_imediata
+      - evidencias
+      - periodo_inicio
+      - periodo_fim
+      - gerado_por
+      - simulado
+      title: AlertaIncidente
+    Aviso:
+      properties:
+        tipo:
+          type: string
+          enum:
+          - versao_futura
+          - versao_anterior
+          - tentativa_de_manipulacao
+          - servidor_degradado
+          title: Tipo
+        mensagem:
+          type: string
+          title: Mensagem
+        referencia:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Referencia
+      type: object
+      required:
+      - tipo
+      - mensagem
+      title: Aviso
+    Citacao:
+      properties:
+        doc_id:
+          type: string
+          title: Doc Id
+        titulo:
+          type: string
+          title: Titulo
+        versao:
+          type: string
+          title: Versao
+        item:
+          type: string
+          title: Item
+        trecho:
+          type: string
+          title: Trecho
+        vigencia_inicio:
+          type: string
+          format: date
+          title: Vigencia Inicio
+        vigencia_fim:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Vigencia Fim
+      type: object
+      required:
+      - doc_id
+      - titulo
+      - versao
+      - item
+      - trecho
+      - vigencia_inicio
+      - vigencia_fim
+      title: Citacao
+    DocumentoCompleto:
+      properties:
+        doc_id:
+          type: string
+          title: Doc Id
+        titulo:
+          type: string
+          title: Titulo
+        tipo:
+          type: string
+          enum:
+          - regulamento
+          - tabela_taxas
+          - politica_kyc
+          - faq
+          - politica
+          - comunicado
+          title: Tipo
+        versao:
+          type: string
+          title: Versao
+        vigencia_inicio:
+          type: string
+          format: date
+          title: Vigencia Inicio
+        vigencia_fim:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Vigencia Fim
+        substitui:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Substitui
+        prioridade:
+          type: integer
+          title: Prioridade
+        publicado_em:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Publicado Em
+        ficticio:
+          type: boolean
+          title: Ficticio
+        linha_vigencia:
+          type: string
+          title: Linha Vigencia
+        itens:
+          items:
+            $ref: '#/components/schemas/ItemDocumento'
+          type: array
+          title: Itens
+      type: object
+      required:
+      - doc_id
+      - titulo
+      - tipo
+      - versao
+      - vigencia_inicio
+      - vigencia_fim
+      - substitui
+      - prioridade
+      - publicado_em
+      - ficticio
+      - linha_vigencia
+      - itens
+      title: DocumentoCompleto
+    Erro:
+      properties:
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: Erro
+    ErroLimite:
+      properties:
+        detail:
+          type: string
+          title: Detail
+        retry_after_s:
+          type: integer
+          title: Retry After S
+      type: object
+      required:
+      - detail
+      - retry_after_s
+      title: ErroLimite
+    ErroModelo:
+      properties:
+        detail:
+          type: string
+          title: Detail
+        status:
+          type: string
+          const: abstencao
+          title: Status
+      type: object
+      required:
+      - detail
+      - status
+      title: ErroModelo
+    EventoSeguranca:
+      properties:
+        ts:
+          type: string
+          format: date-time
+          title: Ts
+        tipo:
+          type: string
+          enum:
+          - rate_limit
+          - varredura
+          - forca_bruta
+          - prompt_injection
+          - sqli_tentativa
+          - payload_invalido
+          - bloqueio_ip
+          - caminho_isca
+          title: Tipo
+        ip_hash:
+          type: string
+          title: Ip Hash
+        rota:
+          type: string
+          title: Rota
+        metodo:
+          type: string
+          title: Metodo
+        status_http:
+          type: integer
+          title: Status Http
+        detalhe:
+          type: string
+          title: Detalhe
+      type: object
+      required:
+      - ts
+      - tipo
+      - ip_hash
+      - rota
+      - metodo
+      - status_http
+      - detalhe
+      title: EventoSeguranca
+    Fracao:
+      properties:
+        numerador:
+          anyOf:
+          - type: integer
+          - type: number
+          title: Numerador
+        denominador:
+          type: integer
+          title: Denominador
+        taxa:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Taxa
+      type: object
+      required:
+      - numerador
+      - denominador
+      - taxa
+      title: Fracao
+      description: Métrica sempre com numerador e denominador. `numerador` é inteiro, exceto no MRR (soma de 1/posição).
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Health:
+      properties:
+        status:
+          type: string
+          const: ok
+          title: Status
+        versao_app:
+          type: string
+          title: Versao App
+        versao_base:
+          type: string
+          title: Versao Base
+        ts:
+          type: string
+          format: date-time
+          title: Ts
+      type: object
+      required:
+      - status
+      - versao_app
+      - versao_base
+      - ts
+      title: Health
+    ItemDocumento:
+      properties:
+        item:
+          type: string
+          title: Item
+        titulo_item:
+          type: string
+          title: Titulo Item
+        texto:
+          type: string
+          title: Texto
+        chave_regra:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Chave Regra
+      type: object
+      required:
+      - item
+      - titulo_item
+      - texto
+      - chave_regra
+      title: ItemDocumento
+    LLMInfo:
+      properties:
+        provider:
+          type: string
+          title: Provider
+        modelo:
+          type: string
+          title: Modelo
+      type: object
+      required:
+      - provider
+      - modelo
+      title: LLMInfo
+    ListaAlertas:
+      properties:
+        alertas:
+          items:
+            $ref: '#/components/schemas/AlertaIncidente'
+          type: array
+          title: Alertas
+      type: object
+      required:
+      - alertas
+      title: ListaAlertas
+    ListaDocumentos:
+      properties:
+        data_referencia:
+          type: string
+          format: date
+          title: Data Referencia
+        versao_base:
+          type: string
+          title: Versao Base
+        documentos:
+          items:
+            $ref: '#/components/schemas/ResumoDocumento'
+          type: array
+          title: Documentos
+      type: object
+      required:
+      - data_referencia
+      - versao_base
+      - documentos
+      title: ListaDocumentos
+    ListaEventos:
+      properties:
+        eventos:
+          items:
+            $ref: '#/components/schemas/EventoSeguranca'
+          type: array
+          title: Eventos
+      type: object
+      required:
+      - eventos
+      title: ListaEventos
+    Meta:
+      properties:
+        nome:
+          type: string
+          title: Nome
+        cenario_ficticio:
+          type: string
+          title: Cenario Ficticio
+        versao_app:
+          type: string
+          title: Versao App
+        versao_base:
+          type: string
+          title: Versao Base
+        data_padrao:
+          type: string
+          format: date
+          title: Data Padrao
+        fuso_horario:
+          type: string
+          title: Fuso Horario
+        llm:
+          $ref: '#/components/schemas/LLMInfo'
+        embeddings:
+          type: string
+          title: Embeddings
+        top_k:
+          type: integer
+          title: Top K
+        max_pergunta_chars:
+          type: integer
+          title: Max Pergunta Chars
+        canal_humano:
+          type: string
+          title: Canal Humano
+        perguntas_exemplo:
+          items:
+            $ref: '#/components/schemas/PerguntaExemplo'
+          type: array
+          title: Perguntas Exemplo
+      type: object
+      required:
+      - nome
+      - cenario_ficticio
+      - versao_app
+      - versao_base
+      - data_padrao
+      - fuso_horario
+      - llm
+      - embeddings
+      - top_k
+      - max_pergunta_chars
+      - canal_humano
+      - perguntas_exemplo
+      title: Meta
+    PerguntaExemplo:
+      properties:
+        grupo:
+          type: string
+          enum:
+          - regras
+          - nao_sei
+          - pegadinhas
+          title: Grupo
+        pergunta:
+          type: string
+          title: Pergunta
+        data_referencia:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Data Referencia
+      type: object
+      required:
+      - grupo
+      - pergunta
+      title: PerguntaExemplo
+    PerguntaRequest:
+      properties:
+        pergunta:
+          type: string
+          maxLength: 800
+          minLength: 2
+          title: Pergunta
+        data_referencia:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Data Referencia
+        sessao_id:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{8,64}$
+          - type: 'null'
+          title: Sessao Id
+      additionalProperties: false
+      type: object
+      required:
+      - pergunta
+      title: PerguntaRequest
+    RelatorioAvaliacao:
+      properties:
+        executado_em:
+          type: string
+          format: date-time
+          title: Executado Em
+        split:
+          type: string
+          enum:
+          - dev
+          - holdout
+          - todos
+          title: Split
+        cenarios:
+          items:
+            type: string
+            enum:
+            - oficial
+            - sem_kyc
+            - adversarial
+          type: array
+          title: Cenarios
+        versao_base:
+          type: string
+          title: Versao Base
+        versao_app:
+          type: string
+          title: Versao App
+        config_modelo:
+          additionalProperties: true
+          type: object
+          title: Config Modelo
+        recuperacao:
+          additionalProperties:
+            $ref: '#/components/schemas/Fracao'
+          type: object
+          title: Recuperacao
+        resposta:
+          additionalProperties:
+            $ref: '#/components/schemas/Fracao'
+          type: object
+          title: Resposta
+        por_categoria:
+          additionalProperties:
+            additionalProperties:
+              $ref: '#/components/schemas/Fracao'
+            type: object
+          type: object
+          title: Por Categoria
+        itens:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Itens
+      type: object
+      required:
+      - executado_em
+      - split
+      - cenarios
+      - versao_base
+      - versao_app
+      - config_modelo
+      - recuperacao
+      - resposta
+      - por_categoria
+      - itens
+      title: RelatorioAvaliacao
+    RespostaChat:
+      properties:
+        id:
+          type: string
+          title: Id
+        status:
+          $ref: '#/components/schemas/StatusResposta'
+        conclusao:
+          type: string
+          title: Conclusao
+        explicacao:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Explicacao
+        citacoes:
+          items:
+            $ref: '#/components/schemas/Citacao'
+          type: array
+          title: Citacoes
+        limite_da_informacao:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Limite Da Informacao
+        encaminhar_humano:
+          type: boolean
+          title: Encaminhar Humano
+        motivo_encaminhamento:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Motivo Encaminhamento
+        canal_humano:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Canal Humano
+        avisos:
+          items:
+            $ref: '#/components/schemas/Aviso'
+          type: array
+          title: Avisos
+        data_referencia:
+          type: string
+          format: date
+          title: Data Referencia
+        versao_base:
+          type: string
+          title: Versao Base
+        trace_id:
+          type: string
+          title: Trace Id
+        latencia_ms:
+          type: integer
+          title: Latencia Ms
+      type: object
+      required:
+      - id
+      - status
+      - conclusao
+      - explicacao
+      - citacoes
+      - limite_da_informacao
+      - encaminhar_humano
+      - motivo_encaminhamento
+      - canal_humano
+      - avisos
+      - data_referencia
+      - versao_base
+      - trace_id
+      - latencia_ms
+      title: RespostaChat
+    RespostaSimulacao:
+      properties:
+        alerta:
+          $ref: '#/components/schemas/AlertaIncidente'
+      type: object
+      required:
+      - alerta
+      title: RespostaSimulacao
+    ResumoDocumento:
+      properties:
+        doc_id:
+          type: string
+          title: Doc Id
+        titulo:
+          type: string
+          title: Titulo
+        tipo:
+          type: string
+          enum:
+          - regulamento
+          - tabela_taxas
+          - politica_kyc
+          - faq
+          - politica
+          - comunicado
+          title: Tipo
+        versao:
+          type: string
+          title: Versao
+        vigencia_inicio:
+          type: string
+          format: date
+          title: Vigencia Inicio
+        vigencia_fim:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Vigencia Fim
+        substitui:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Substitui
+        prioridade:
+          type: integer
+          title: Prioridade
+        publicado_em:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Publicado Em
+        ficticio:
+          type: boolean
+          title: Ficticio
+        situacao:
+          type: string
+          enum:
+          - vigente
+          - futuro
+          - historico
+          title: Situacao
+        quantidade_itens:
+          type: integer
+          title: Quantidade Itens
+      type: object
+      required:
+      - doc_id
+      - titulo
+      - tipo
+      - versao
+      - vigencia_inicio
+      - vigencia_fim
+      - substitui
+      - prioridade
+      - publicado_em
+      - ficticio
+      - situacao
+      - quantidade_itens
+      title: ResumoDocumento
+    StatusResposta:
+      type: string
+      enum:
+      - respondida
+      - abstencao
+      - conflito
+      - recusada_fora_do_escopo
+      - bloqueada_seguranca
+      title: StatusResposta
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
