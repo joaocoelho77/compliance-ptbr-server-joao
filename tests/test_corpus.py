@@ -60,7 +60,16 @@ def test_todo_item_citado_no_gabarito_existe(settings):
                 assert registro.trecho(f.trecho_id) is not None, (q.id, f.trecho_id)
 
 
-def test_gabarito_tem_15_do_time_e_12_do_kit(settings):
+def test_gabarito_tem_64_do_time_e_12_do_kit(settings):
     ids = [q.id for q in carregar_perguntas(settings.caminho("data/eval/perguntas.jsonl"))]
-    assert len([i for i in ids if i.startswith("P")]) == 15
+    assert len([i for i in ids if i.startswith("P")]) == 64
     assert [i for i in ids if i.startswith("KIT-")] == [f"KIT-Q{n:02d}" for n in range(1, 13)]
+
+
+def test_holdout_separado_e_proprio_do_time(settings):
+    perguntas = carregar_perguntas(settings.caminho("data/eval/perguntas.jsonl"))
+    holdout = [q for q in perguntas if q.split == "holdout"]
+    assert len(holdout) >= 16
+    assert all(
+        q.id.startswith("P") for q in holdout
+    )  # as 12 do kit ficam no dev, para comparar com outros times
