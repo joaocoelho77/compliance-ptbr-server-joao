@@ -66,4 +66,5 @@ def meta(
         max_pergunta_chars=settings.max_pergunta_chars,
         canal_humano=CANAL_HUMANO,
         perguntas_exemplo=PERGUNTAS_EXEMPLO,
+        atendimento_aberto=settings.atendimento_aberto,
     )

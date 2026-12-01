@@ -34,6 +34,10 @@ def limite_simulacao() -> str:
     return settings_ativas().rate_limit_simulacao
 
 
+def limite_atendimento() -> str:
+    return settings_ativas().rate_limit_atendimento
+
+
 def limite_admin() -> str:
     return settings_ativas().rate_limit_admin
 

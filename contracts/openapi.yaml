@@ -207,6 +207,391 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErroLimite'
+  /api/v1/atendimentos:
+    get:
+      tags:
+      - atendimento
+      summary: Fila de atendimentos
+      operationId: listar_api_v1_atendimentos_get
+      parameters:
+      - name: sessao_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{8,64}$
+          - type: 'null'
+          title: Sessao Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - aberto
+            - em_atendimento
+            - resolvido
+            type: string
+          - type: 'null'
+          title: Status
+      - name: X-Atendente-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Atendente-Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaAtendimentos'
+        '401':
+          description: Token de atendente ausente ou inválido (fora do modo demonstração)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Limite de requisições excedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroLimite'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/atendimentos/{atendimento_id}:
+    get:
+      tags:
+      - atendimento
+      summary: Atendimento com a conversa
+      operationId: obter_api_v1_atendimentos__atendimento_id__get
+      parameters:
+      - name: atendimento_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^at-[0-9a-f]{10}$
+          examples:
+          - at-3f9a1c2b4d
+          title: Atendimento Id
+      - name: sessao_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{8,64}$
+          - type: 'null'
+          title: Sessao Id
+      - name: X-Atendente-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Atendente-Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Atendimento'
+        '401':
+          description: Token de atendente ausente ou inválido (fora do modo demonstração)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Limite de requisições excedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroLimite'
+        '404':
+          description: Atendimento inexistente ou de outra sessão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/atendimentos/{atendimento_id}/mensagens:
+    post:
+      tags:
+      - atendimento
+      summary: Enviar mensagem no atendimento (cliente ou atendente)
+      operationId: enviar_mensagem_api_v1_atendimentos__atendimento_id__mensagens_post
+      parameters:
+      - name: atendimento_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^at-[0-9a-f]{10}$
+          examples:
+          - at-3f9a1c2b4d
+          title: Atendimento Id
+      - name: X-Atendente-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Atendente-Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovaMensagemAtendimento'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Atendimento'
+        '401':
+          description: Token de atendente ausente ou inválido (fora do modo demonstração)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Limite de requisições excedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroLimite'
+        '404':
+          description: Atendimento inexistente ou de outra sessão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/atendimentos/{atendimento_id}/status:
+    post:
+      tags:
+      - atendimento
+      summary: Mudar o status do atendimento (atendente)
+      operationId: mudar_status_api_v1_atendimentos__atendimento_id__status_post
+      parameters:
+      - name: atendimento_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^at-[0-9a-f]{10}$
+          examples:
+          - at-3f9a1c2b4d
+          title: Atendimento Id
+      - name: X-Atendente-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Atendente-Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarStatusAtendimento'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Atendimento'
+        '401':
+          description: Token de atendente ausente ou inválido (fora do modo demonstração)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Limite de requisições excedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroLimite'
+        '404':
+          description: Atendimento inexistente ou de outra sessão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/suporte:
+    post:
+      tags:
+      - atendimento
+      summary: Abrir um chamado de suporte
+      operationId: abrir_chamado_api_v1_suporte_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovoChamadoSuporte'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Atendimento'
+        '401':
+          description: Token de atendente ausente ou inválido (fora do modo demonstração)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Limite de requisições excedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroLimite'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/feedback:
+    post:
+      tags:
+      - atendimento
+      summary: Avaliar uma resposta (útil / não útil)
+      operationId: feedback_api_v1_feedback_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackRegistrado'
+        '401':
+          description: Token de atendente ausente ou inválido (fora do modo demonstração)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Limite de requisições excedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroLimite'
+        '404':
+          description: Resposta inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/registro:
+    get:
+      tags:
+      - atendimento
+      summary: Registro das últimas respostas (log, mascarado)
+      operationId: registro_api_v1_registro_get
+      parameters:
+      - name: sessao_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{8,64}$
+          - type: 'null'
+          title: Sessao Id
+      - name: limite
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limite
+      - name: X-Atendente-Token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Atendente-Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaRegistros'
+        '401':
+          description: Token de atendente ausente ou inválido (fora do modo demonstração)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Limite de requisições excedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroLimite'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/admin/triagem:
     post:
       tags:
@@ -377,6 +762,119 @@ components:
       - gerado_por
       - simulado
       title: AlertaIncidente
+    Atendimento:
+      properties:
+        id:
+          type: string
+          title: Id
+        criado_em:
+          type: string
+          format: date-time
+          title: Criado Em
+        atualizado_em:
+          type: string
+          format: date-time
+          title: Atualizado Em
+        status:
+          type: string
+          enum:
+          - aberto
+          - em_atendimento
+          - resolvido
+          title: Status
+        origem:
+          type: string
+          enum:
+          - chat
+          - suporte
+          title: Origem
+        assunto:
+          type: string
+          title: Assunto
+        motivo:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Motivo
+        data_referencia:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Data Referencia
+        quantidade_mensagens:
+          type: integer
+          title: Quantidade Mensagens
+        ultimo_autor:
+          anyOf:
+          - type: string
+            enum:
+            - cliente
+            - atendente
+            - sistema
+          - type: 'null'
+          title: Ultimo Autor
+        resposta_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Resposta Id
+        pergunta:
+          type: string
+          title: Pergunta
+        resposta_assistente:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Resposta Assistente
+        citacoes:
+          items:
+            type: string
+          type: array
+          title: Citacoes
+        mensagens:
+          items:
+            $ref: '#/components/schemas/MensagemAtendimento'
+          type: array
+          title: Mensagens
+      type: object
+      required:
+      - id
+      - criado_em
+      - atualizado_em
+      - status
+      - origem
+      - assunto
+      - motivo
+      - data_referencia
+      - quantidade_mensagens
+      - ultimo_autor
+      - resposta_id
+      - pergunta
+      - resposta_assistente
+      - citacoes
+      - mensagens
+      title: Atendimento
+    AtualizarStatusAtendimento:
+      properties:
+        status:
+          type: string
+          enum:
+          - aberto
+          - em_atendimento
+          - resolvido
+          title: Status
+        sessao_id:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{8,64}$
+          - type: 'null'
+          title: Sessao Id
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      title: AtualizarStatusAtendimento
     Aviso:
       properties:
         tipo:
@@ -587,6 +1085,43 @@ components:
       - status_http
       - detalhe
       title: EventoSeguranca
+    FeedbackRegistrado:
+      properties:
+        ok:
+          type: boolean
+          const: true
+          title: Ok
+      type: object
+      required:
+      - ok
+      title: FeedbackRegistrado
+    FeedbackRequest:
+      properties:
+        resposta_id:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+          title: Resposta Id
+        util:
+          type: boolean
+          title: Util
+        comentario:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Comentario
+        sessao_id:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{8,64}$
+          - type: 'null'
+          title: Sessao Id
+      additionalProperties: false
+      type: object
+      required:
+      - resposta_id
+      - util
+      title: FeedbackRequest
     Fracao:
       properties:
         numerador:
@@ -688,6 +1223,30 @@ components:
       required:
       - alertas
       title: ListaAlertas
+    ListaAtendimentos:
+      properties:
+        atendimentos:
+          items:
+            $ref: '#/components/schemas/ResumoAtendimento'
+          type: array
+          title: Atendimentos
+        contagem:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Contagem
+        escopo:
+          type: string
+          enum:
+          - sessao
+          - todos
+          title: Escopo
+      type: object
+      required:
+      - atendimentos
+      - contagem
+      - escopo
+      title: ListaAtendimentos
     ListaDocumentos:
       properties:
         data_referencia:
@@ -719,6 +1278,50 @@ components:
       required:
       - eventos
       title: ListaEventos
+    ListaRegistros:
+      properties:
+        registros:
+          items:
+            $ref: '#/components/schemas/RegistroResposta'
+          type: array
+          title: Registros
+        escopo:
+          type: string
+          enum:
+          - sessao
+          - todos
+          title: Escopo
+      type: object
+      required:
+      - registros
+      - escopo
+      title: ListaRegistros
+    MensagemAtendimento:
+      properties:
+        id:
+          type: integer
+          title: Id
+        ts:
+          type: string
+          format: date-time
+          title: Ts
+        autor:
+          type: string
+          enum:
+          - cliente
+          - atendente
+          - sistema
+          title: Autor
+        texto:
+          type: string
+          title: Texto
+      type: object
+      required:
+      - id
+      - ts
+      - autor
+      - texto
+      title: MensagemAtendimento
     Meta:
       properties:
         nome:
@@ -759,6 +1362,9 @@ components:
             $ref: '#/components/schemas/PerguntaExemplo'
           type: array
           title: Perguntas Exemplo
+        atendimento_aberto:
+          type: boolean
+          title: Atendimento Aberto
       type: object
       required:
       - nome
@@ -773,7 +1379,56 @@ components:
       - max_pergunta_chars
       - canal_humano
       - perguntas_exemplo
+      - atendimento_aberto
       title: Meta
+    NovaMensagemAtendimento:
+      properties:
+        autor:
+          type: string
+          enum:
+          - cliente
+          - atendente
+          title: Autor
+        texto:
+          type: string
+          maxLength: 1000
+          minLength: 1
+          title: Texto
+        sessao_id:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{8,64}$
+          - type: 'null'
+          title: Sessao Id
+      additionalProperties: false
+      type: object
+      required:
+      - autor
+      - texto
+      title: NovaMensagemAtendimento
+    NovoChamadoSuporte:
+      properties:
+        assunto:
+          type: string
+          maxLength: 120
+          minLength: 3
+          title: Assunto
+        mensagem:
+          type: string
+          maxLength: 1000
+          minLength: 5
+          title: Mensagem
+        sessao_id:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{8,64}$
+          title: Sessao Id
+      additionalProperties: false
+      type: object
+      required:
+      - assunto
+      - mensagem
+      - sessao_id
+      title: NovoChamadoSuporte
     PerguntaExemplo:
       properties:
         grupo:
@@ -821,6 +1476,58 @@ components:
       required:
       - pergunta
       title: PerguntaRequest
+    RegistroResposta:
+      properties:
+        id:
+          type: string
+          title: Id
+        ts:
+          type: string
+          format: date-time
+          title: Ts
+        trace_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Trace Id
+        status:
+          type: string
+          title: Status
+        data_referencia:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Data Referencia
+        pergunta_mascarada:
+          type: string
+          title: Pergunta Mascarada
+        citacoes:
+          items:
+            type: string
+          type: array
+          title: Citacoes
+        encaminhar_humano:
+          type: boolean
+          title: Encaminhar Humano
+        latencia_ms:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Latencia Ms
+      type: object
+      required:
+      - id
+      - ts
+      - trace_id
+      - status
+      - data_referencia
+      - pergunta_mascarada
+      - citacoes
+      - encaminhar_humano
+      - latencia_ms
+      title: RegistroResposta
+      description: Uma linha do registro de respostas (log), sem IP e com a pergunta mascarada.
     RelatorioAvaliacao:
       properties:
         executado_em:
@@ -945,6 +1652,11 @@ components:
         latencia_ms:
           type: integer
           title: Latencia Ms
+        atendimento_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Atendimento Id
       type: object
       required:
       - id
@@ -970,6 +1682,71 @@ components:
       required:
       - alerta
       title: RespostaSimulacao
+    ResumoAtendimento:
+      properties:
+        id:
+          type: string
+          title: Id
+        criado_em:
+          type: string
+          format: date-time
+          title: Criado Em
+        atualizado_em:
+          type: string
+          format: date-time
+          title: Atualizado Em
+        status:
+          type: string
+          enum:
+          - aberto
+          - em_atendimento
+          - resolvido
+          title: Status
+        origem:
+          type: string
+          enum:
+          - chat
+          - suporte
+          title: Origem
+        assunto:
+          type: string
+          title: Assunto
+        motivo:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Motivo
+        data_referencia:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Data Referencia
+        quantidade_mensagens:
+          type: integer
+          title: Quantidade Mensagens
+        ultimo_autor:
+          anyOf:
+          - type: string
+            enum:
+            - cliente
+            - atendente
+            - sistema
+          - type: 'null'
+          title: Ultimo Autor
+      type: object
+      required:
+      - id
+      - criado_em
+      - atualizado_em
+      - status
+      - origem
+      - assunto
+      - motivo
+      - data_referencia
+      - quantidade_mensagens
+      - ultimo_autor
+      title: ResumoAtendimento
     ResumoDocumento:
       properties:
         doc_id:

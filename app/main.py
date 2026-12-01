@@ -9,6 +9,7 @@ from slowapi.middleware import SlowAPIMiddleware
 
 from app.api import (
     routes_admin,
+    routes_atendimento,
     routes_avaliacao,
     routes_chat,
     routes_documentos,
@@ -110,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(routes_documentos.router)
     app.include_router(routes_avaliacao.router)
     app.include_router(routes_seguranca.router)
+    app.include_router(routes_atendimento.router)
     app.include_router(routes_admin.router)
 
     log.info(

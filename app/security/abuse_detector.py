@@ -16,6 +16,9 @@ from app.schemas import EventoSeguranca
 CAMINHOS_ISCA = ("/.env", "/wp-admin", "/wp-login.php", "/.git", "/phpmyadmin", "/admin.php", "/config.json")
 
 
+ROTAS_COM_TOKEN = ("/api/v1/admin", "/api/v1/atendimentos", "/api/v1/registro")
+
+
 class DetectorAbuso:
     def __init__(self, janela_s: int, limite_404: int, limite_401: int, bloqueio_s: int, store: Store | None):
         self.janela_s = janela_s
@@ -66,7 +69,7 @@ class DetectorAbuso:
             n = self._janela(self._404[ip_hash], agora)
             if n > self.limite_404 and not self.bloqueado(ip_hash):
                 evento("varredura", f"{n} respostas 404/405 em {self.janela_s} s (limite {self.limite_404})")
-        if status_http in (401, 403) and rota.startswith("/api/v1/admin"):
+        if status_http in (401, 403) and rota.startswith(ROTAS_COM_TOKEN):
             self._401[ip_hash].append(agora)
             n = self._janela(self._401[ip_hash], agora)
             if n > self.limite_401 and not self.bloqueado(ip_hash):

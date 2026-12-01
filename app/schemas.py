@@ -99,6 +99,7 @@ class RespostaChat(BaseModel):
     versao_base: str  # hash curto do corpus, ex. "base-3f9a1c2"
     trace_id: str
     latencia_ms: int
+    atendimento_id: str | None = None  # preenchido quando a resposta abre um atendimento humano
 
 
 class CitacaoLLM(BaseModel):
@@ -278,6 +279,103 @@ class Meta(BaseModel):
     max_pergunta_chars: int
     canal_humano: str
     perguntas_exemplo: list[PerguntaExemplo]
+    atendimento_aberto: bool  # true = modo demonstração (área do atendente sem login, isolada por sessão)
+
+
+# --------------------------------------------------------------------------- atendimento humano
+
+
+def _sessao_opcional():
+    return Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
+
+
+StatusAtendimento = Literal["aberto", "em_atendimento", "resolvido"]
+AutorMensagem = Literal["cliente", "atendente", "sistema"]
+
+
+class MensagemAtendimento(BaseModel):
+    id: int
+    ts: datetime
+    autor: AutorMensagem
+    texto: str
+
+
+class ResumoAtendimento(BaseModel):
+    id: str  # "at-3f9a1c2b4d"
+    criado_em: datetime
+    atualizado_em: datetime
+    status: StatusAtendimento
+    origem: Literal["chat", "suporte"]
+    assunto: str
+    motivo: str | None
+    data_referencia: date | None
+    quantidade_mensagens: int
+    ultimo_autor: AutorMensagem | None
+
+
+class Atendimento(ResumoAtendimento):
+    resposta_id: str | None
+    pergunta: str  # texto do cliente, mascarado
+    resposta_assistente: str | None
+    citacoes: list[str]  # "REG@2.0#7.2"
+    mensagens: list[MensagemAtendimento]
+
+
+class ListaAtendimentos(BaseModel):
+    atendimentos: list[ResumoAtendimento]
+    contagem: dict[str, int]  # por status
+    escopo: Literal["sessao", "todos"]
+
+
+class NovaMensagemAtendimento(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    autor: Literal["cliente", "atendente"]
+    texto: str = Field(min_length=1, max_length=1000)
+    sessao_id: str | None = _sessao_opcional()
+
+
+class AtualizarStatusAtendimento(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: StatusAtendimento
+    sessao_id: str | None = _sessao_opcional()
+
+
+class NovoChamadoSuporte(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    assunto: str = Field(min_length=3, max_length=120)
+    mensagem: str = Field(min_length=5, max_length=1000)
+    sessao_id: str = Field(pattern=r"^[A-Za-z0-9_-]{8,64}$")
+
+
+class FeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    resposta_id: str = Field(pattern=r"^[0-9a-f-]{36}$")
+    util: bool
+    comentario: str | None = Field(default=None, max_length=500)
+    sessao_id: str | None = _sessao_opcional()
+
+
+class FeedbackRegistrado(BaseModel):
+    ok: Literal[True]
+
+
+class RegistroResposta(BaseModel):
+    """Uma linha do registro de respostas (log), sem IP e com a pergunta mascarada."""
+
+    id: str
+    ts: datetime
+    trace_id: str | None
+    status: str
+    data_referencia: date | None
+    pergunta_mascarada: str
+    citacoes: list[str]
+    encaminhar_humano: bool
+    latencia_ms: int | None
+
+
+class ListaRegistros(BaseModel):
+    registros: list[RegistroResposta]
+    escopo: Literal["sessao", "todos"]
 
 
 # --------------------------------------------------------------------------- erros

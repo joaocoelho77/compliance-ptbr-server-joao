@@ -51,7 +51,7 @@ def configurar_seguranca_http(app: FastAPI, settings: Settings) -> None:
         CORSMiddleware,
         allow_origins=settings.lista_cors,
         allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "X-Atendente-Token"],
         allow_credentials=False,
         max_age=600,
     )

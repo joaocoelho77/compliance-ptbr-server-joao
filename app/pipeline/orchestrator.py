@@ -222,6 +222,7 @@ class Pipeline:
             "trace_id": r.trace_id,
             "resposta_id": r.id,
             "ip_hash": ip_hash,
+            "sessao_id": req.sessao_id,
             "cenario": cenario,
             "data_referencia": r.data_referencia.isoformat(),
             "pergunta_mascarada": mascarar(req.pergunta),
