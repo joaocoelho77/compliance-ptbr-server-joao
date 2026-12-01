@@ -28,19 +28,28 @@ class Settings(BaseSettings):
     expor_docs: bool = True
     persona_lina: bool = False
 
-    # Modelo de linguagem
-    llm_provider: Literal["fake", "anthropic", "openai"] = "fake"
+    # Modelo de linguagem. groq e gemini usam a API compatível com OpenAI (mesmo SDK, outra base_url).
+    llm_provider: Literal["fake", "anthropic", "openai", "groq", "gemini"] = "fake"
     llm_model: str = ""
+    llm_base_url: str = ""  # opcional: sobrescreve a URL padrão do provider compatível com OpenAI
     llm_temperature: float = 0.0
     llm_max_tokens: int = 600
     llm_timeout_s: float = 20.0
     anthropic_api_key: str = Field(default="", repr=False)
     openai_api_key: str = Field(default="", repr=False)
+    groq_api_key: str = Field(default="", repr=False)
+    gemini_api_key: str = Field(default="", repr=False)
 
     # Juiz e triagem
-    judge_provider: Literal["none", "anthropic", "openai"] = "none"
+    judge_provider: Literal["none", "anthropic", "openai", "groq", "gemini"] = "none"
     judge_model: str = ""
     triage_provider: str = ""
+
+    # Atendimento humano. true = modo demonstração: cada visitante vê só os próprios atendimentos (por sessão),
+    # sem login. false = a área do atendente exige X-Atendente-Token e mostra todos os atendimentos.
+    atendimento_aberto: bool = True
+    atendente_token: str = Field(default="", repr=False)
+    rate_limit_atendimento: str = "30/minute"
 
     # Embeddings e busca
     embeddings_provider: Literal["hash", "openai", "fastembed", "none"] = "hash"
