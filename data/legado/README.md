@@ -1,0 +1,1 @@
+Arquivos originais da base do colega (documentos 01 a 07 e perguntas_avaliacao.csv), guardados só para registro: foram substituídos pela base fundida em `data/corpus/` e pelo gabarito em `data/eval/` (ver CHANGELOG_BASE.md). Não são indexados.

@@ -1,3 +1,26 @@
+# Segredos e ambiente local
 .env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Dados de execução (SQLite, logs)
+data/runtime/
+
+# Relatórios locais (os relatórios oficiais em reports/*.json são commitados)
+reports/*.local.json
+reports/ci.json
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

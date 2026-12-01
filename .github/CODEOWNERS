@@ -1,0 +1,23 @@
+# Donos por frente (revisão obrigatória nos PRs). Troque <github-nome> pelos usuários reais do GitHub.
+# Frentes: rag, seguranca, web, avaliacao (ver "Trabalho pendente por frente" no README).
+
+*                         @joaocoelho77
+
+# Corpus e gabarito (base documental e avaliação)
+/data/                    @joaocoelho77 @<github-nome-avaliacao>
+/app/eval/                @<github-nome-avaliacao>
+/reports/                 @<github-nome-avaliacao>
+
+# RAG: recuperação, embeddings, LLM, orientadores
+/app/rag/                 @<github-nome-rag>
+/app/llm/                 @<github-nome-rag>
+/app/orientadores/        @<github-nome-rag>
+/app/pipeline/            @<github-nome-rag>
+
+# Segurança: guardrails, API, observabilidade
+/app/guardrails/          @<github-nome-seguranca>
+/app/security/            @<github-nome-seguranca>
+/app/observability/       @<github-nome-seguranca>
+
+# Contrato da API: muda server e web ao mesmo tempo
+/contracts/               @joaocoelho77 @<github-nome-web>

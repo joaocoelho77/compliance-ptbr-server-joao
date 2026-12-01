@@ -1,0 +1,34 @@
+[project]
+name = "compliance-que-fala-portugues-server"
+version = "0.1.0"
+description = "Assistente de compliance com RAG, citações verificáveis e abstenção (Hacklab Glina 2026, Desafio 7). Cenário 100% fictício."
+requires-python = ">=3.12"
+license = "MIT"
+# As dependências ficam em requirements.txt e requirements-dev.txt (versões fixas).
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = [".venv", "data", "reports"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = [
+    "E501",   # comprimento de linha fica a cargo do `ruff format`; sobram só textos e comentários longos
+    "S101",   # assert é usado nos testes
+    "S311",   # random não é usado para segurança (só para dados sintéticos de simulação)
+    "UP042",  # StatusResposta(str, Enum) como na especificação (arquivo 06, seção 3)
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# Idioma do FastAPI: Depends/Query/Path/Header em valores padrão.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Header"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "S108"]
+"scripts/*" = ["S603", "S607"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning"]
