@@ -21,12 +21,8 @@ def test_metricas_juiz_por_repeticao(settings, monkeypatch):
             )
         return criar_original(config, papel)
 
-    monkeypatch.setattr(
-        runner, "criar_llm", criar_simulado
-    )
-    monkeypatch.setattr(
-        runner, "juiz_llm", lambda q, r, llm: True
-    )
+    monkeypatch.setattr(runner, "criar_llm", criar_simulado)
+    monkeypatch.setattr(runner, "juiz_llm", lambda q, r, llm: True)
 
     rel = runner.avaliar(
         settings,
@@ -49,10 +45,8 @@ def test_metricas_juiz_por_repeticao(settings, monkeypatch):
     assert resumo["resposta.cobertura_juiz"]["repeticoes_validas"] == 3
     assert resumo["resposta.cobertura_juiz"]["pior"] == 1.0
 
-    assert any(
-        i.get("status_juiz") == "aprovado"
-        for i in rel.itens
-    )
+    assert any(i.get("status_juiz") == "aprovado" for i in rel.itens)
+
 
 def test_juiz_rejeicao_e_indisponibilidade(settings, monkeypatch):
     import pytest
@@ -74,15 +68,10 @@ def test_juiz_rejeicao_e_indisponibilidade(settings, monkeypatch):
             )
         return criar_original(config, papel)
 
-    monkeypatch.setattr(
-        runner, "criar_llm", criar_simulado
-    )
+    monkeypatch.setattr(runner, "criar_llm", criar_simulado)
 
     for veredicto in (False, None):
-        monkeypatch.setattr(
-            runner, "juiz_llm",
-            lambda q, r, llm, v=veredicto: v
-        )
+        monkeypatch.setattr(runner, "juiz_llm", lambda q, r, llm, v=veredicto: v)
 
         rel = runner.avaliar(
             settings,

@@ -84,10 +84,14 @@ def avaliar(
                     "acerto_deterministico": deterministico,
                     "veredicto_llm": veredicto,
                     "status_juiz": (
-                        "desativado" if juiz is None
-                        else "nao_elegivel" if not deterministico
-                        else "erro" if veredicto is None
-                        else "aprovado" if veredicto
+                        "desativado"
+                        if juiz is None
+                        else "nao_elegivel"
+                        if not deterministico
+                        else "erro"
+                        if veredicto is None
+                        else "aprovado"
+                        if veredicto
                         else "reprovado"
                     ),
                     "repeticao": rep,
@@ -113,40 +117,36 @@ def avaliar(
         grupo = [e for e in execs if e.repeticao == rep]
         por_rep[str(rep)] = {
             "executadas": len(grupo),
-            "metricas": {f"{prefixo}.{k}": v.model_dump() for prefixo, ms in (
-                ("recuperacao", metricas_recuperacao(grupo)), ("resposta", metricas_resposta(grupo))
-            ) for k, v in ms.items()},
+            "metricas": {
+                f"{prefixo}.{k}": v.model_dump()
+                for prefixo, ms in (
+                    ("recuperacao", metricas_recuperacao(grupo)),
+                    ("resposta", metricas_resposta(grupo)),
+                )
+                for k, v in ms.items()
+            },
         }
         if juiz:
-            itens_rep = [
-                i for i in itens if i["repeticao"] == rep
-            ]
+            itens_rep = [i for i in itens if i["repeticao"] == rep]
             den = metricas_resposta(grupo)["acerto_respondiveis"].denominador
-            elegiveis = sum(
-                i.get("acerto_deterministico") is True
-                for i in itens_rep
+            elegiveis = sum(i.get("acerto_deterministico") is True for i in itens_rep)
+            julgados = sum(i.get("veredicto_llm") is not None for i in itens_rep)
+            aprovados = sum(i.get("veredicto_llm") is True for i in itens_rep)
+            por_rep[str(rep)]["metricas"].update(
+                {
+                    "resposta.acerto_com_juiz": fracao(aprovados, den).model_dump(),
+                    "resposta.cobertura_juiz": fracao(julgados, elegiveis).model_dump(),
+                }
             )
-            julgados = sum(
-                i.get("veredicto_llm") is not None
-                for i in itens_rep
-            )
-            aprovados = sum(
-                i.get("veredicto_llm") is True
-                for i in itens_rep
-            )
-            por_rep[str(rep)]["metricas"].update({
-                "resposta.acerto_com_juiz":
-                    fracao(aprovados, den).model_dump(),
-                "resposta.cobertura_juiz":
-                    fracao(julgados, elegiveis).model_dump(),
-            })
     resumo = {}
     for nome in por_rep["1"]["metricas"]:
         taxas = [x["metricas"][nome]["taxa"] for x in por_rep.values()]
         validas = [t for t in taxas if t is not None]
         resumo[nome] = {
             "media": sum(validas) / len(validas) if validas else None,
-            "pior": (max(validas) if nome.endswith("abstencao_indevida") else min(validas)) if validas else None,
+            "pior": (max(validas) if nome.endswith("abstencao_indevida") else min(validas))
+            if validas
+            else None,
             "repeticoes_validas": len(validas),
         }
 
@@ -204,7 +204,9 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = get_settings()
     configurar_logging("WARNING")  # o relatório é a saída; o log de cada resposta fica quieto
-    relatorio = avaliar(settings, args.split, cenarios, args.repeticoes, args.limite, usar_juiz=args.juiz == "llm")
+    relatorio = avaliar(
+        settings, args.split, cenarios, args.repeticoes, args.limite, usar_juiz=args.juiz == "llm"
+    )
     saida = args.saida if args.saida.is_absolute() else Path.cwd() / args.saida
     saida.parent.mkdir(parents=True, exist_ok=True)
     saida.write_text(relatorio.model_dump_json(indent=2) + "\n", encoding="utf-8")

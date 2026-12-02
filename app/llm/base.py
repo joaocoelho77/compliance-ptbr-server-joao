@@ -12,8 +12,6 @@ class Mensagem(BaseModel):
     conteudo: str
 
 
-
-
 class ResultadoLLM(BaseModel):
     saida: SerializeAsAny[BaseModel] | None
     texto_bruto: str

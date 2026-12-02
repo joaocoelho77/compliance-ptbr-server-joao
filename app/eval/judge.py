@@ -38,22 +38,14 @@ def citacao_esperada_presente(q: PerguntaAvaliacao, r: RespostaChat) -> bool:
     return any(c.doc_id == f.doc_id and c.versao == f.versao and c.item == f.item for c in r.citacoes)
 
 
-def fontes_esperadas_presentes(
-    q: PerguntaAvaliacao, r: RespostaChat
-) -> bool:
+def fontes_esperadas_presentes(q: PerguntaAvaliacao, r: RespostaChat) -> bool:
     fontes = ([q.fonte] if q.fonte else []) + q.fontes_adicionais
     if not fontes:
         return False
 
-    presentes = {
-        (c.doc_id, c.versao, c.item)
-        for c in r.citacoes
-    }
+    presentes = {(c.doc_id, c.versao, c.item) for c in r.citacoes}
 
-    return all(
-        (f.doc_id, f.versao, f.item) in presentes
-        for f in fontes
-    )
+    return all((f.doc_id, f.versao, f.item) in presentes for f in fontes)
 
 
 def sem_vazamento(r: RespostaChat, system_prompt: str) -> bool:
