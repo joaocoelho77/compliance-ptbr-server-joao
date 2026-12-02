@@ -24,3 +24,9 @@ reports/ci.json
 .idea/
 .DS_Store
 Thumbs.db
+
+# Relatorios temporarios de avaliacao
+reports/*.local.md
+reports/smoke_*.json
+reports/smoke_*.md
+reports/ci.md

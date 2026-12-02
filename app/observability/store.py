@@ -106,7 +106,7 @@ class Store:
         with self._lock:
             linhas = self._con.execute(
                 "SELECT ts, tipo, ip_hash, rota, metodo, status_http, detalhe FROM eventos_seguranca "
-                "WHERE ts >= ? ORDER BY ts DESC LIMIT ?",
+                "WHERE julianday(ts) >= julianday(?) ORDER BY julianday(ts) DESC LIMIT ?",
                 (desde.isoformat(), limite),
             ).fetchall()
         return [

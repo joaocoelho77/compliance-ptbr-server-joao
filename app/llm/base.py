@@ -4,9 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from pydantic import BaseModel
-
-from app.schemas import AlertaIncidente, SaidaLLM
+from pydantic import BaseModel, SerializeAsAny
 
 
 class Mensagem(BaseModel):
@@ -15,7 +13,7 @@ class Mensagem(BaseModel):
 
 
 class ResultadoLLM(BaseModel):
-    saida: SaidaLLM | AlertaIncidente | None
+    saida: SerializeAsAny[BaseModel] | None
     texto_bruto: str
     tokens_entrada: int
     tokens_saida: int
