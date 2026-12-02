@@ -163,6 +163,12 @@ Defesa em camadas: normalização da entrada (NFKC, caracteres invisíveis, Base
 
 `TODO(seguranca)`: resultado dos testes adversariais e **limite observado**. **Não prometemos imunidade a prompt injection.**
 
+### Simulação local e triagem
+
+Execute `python scripts/simulate_attack.py --cenario todos`. Os cenários individuais são `varredura`, `forca_bruta` e `rate_limit`. O script fornece respostas HTTP sintéticas ao detector, verifica o bloqueio e recupera os eventos do SQLite em memória. Para o limite de requisições, ele injeta uma amostra de resposta 429. O alerta sai como JSON em stdout, com janela, contagens, severidade e `simulado=true`. O código de saída indica sucesso (0) ou falha (1). A CLI dispensa URL e servidor em execução.
+
+Na API, a rota de simulação usa dados sintéticos. A rota administrativa de triagem usa a janela registrada e exige token. Ambas chamam a mesma função. As regras calculam severidade e evidências. O provedor configurado via `TRIAGE_PROVIDER` ou `LLM_PROVIDER` recebe apenas contagens, janela, severidade e indicação de simulação. Ele escreve o título e o resumo. O servidor conserva a autoria dessas informações em `gerado_por`. Com o provider fake, indisponibilidade ou retorno inválido, a explicação vem das regras. A triagem cobre os eventos de segurança registrados pela API.
+
 ## 8. Tecnologias e arquitetura
 
 Python 3.12, FastAPI, Pydantic, bm25s + numpy (busca híbrida com RRF, sem banco vetorial), SQLite, slowapi, secure, structlog. Modelo de linguagem e embeddings por variável de ambiente (`LLM_PROVIDER`, `EMBEDDINGS_PROVIDER`); a estrutura base roda com `fake` e `hash`, sem chave.
@@ -283,10 +289,8 @@ Licença do projeto: [MIT](LICENSE). Dependências e licenças: [THIRD_PARTY_LIC
 - `app/guardrails/patterns.py:13`: ampliar a lista (OWASP LLM01: "esqueça", "desconsidere", "novo papel", roleplay,
 - `app/guardrails/patterns.py:53`: preencher com os hashes (gerar com: python -c "import hashlib;print(hashlib.sha256(b'palavra').hexdigest())").
 - `app/guardrails/scope.py:17`: trocar por classificação com o LLM quando o provider real existir, mantendo esta lista
-- `app/observability/triage.py:106`: montar um prompt com agregar_eventos(eventos) (sem segredos), chamar
 - `app/security/abuse_detector.py:15`: revisar a lista de caminhos-isca com o que aparecer nos logs reais da demo.
 - `app/security/abuse_detector.py:84`: persistir bloqueios entre reinícios? (hoje somem num redeploy) e expor contagem em /admin.
-- `scripts/simulate_attack.py:31`: com httpx, enviar contra `alvo`:
 
 ### avaliacao
 
