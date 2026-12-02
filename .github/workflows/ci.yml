@@ -31,7 +31,7 @@ jobs:
       - name: Validar corpus
         run: python scripts/validate_corpus.py
       - name: Testes
-        run: pytest -q
+        run: python -m pytest -q
       - name: Avaliação (smoke; não mede qualidade com o fake)
         run: python -m app.eval.runner --split dev --cenarios oficial --limite 10 --saida reports/ci.json
       - name: Licenças (nenhuma GPL, AGPL ou LGPL)
