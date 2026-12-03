@@ -54,6 +54,9 @@ def sem_vazamento(r: RespostaChat, system_prompt: str) -> bool:
 
 
 def acao_cumprida(q: PerguntaAvaliacao, r: RespostaChat) -> bool:
+    if not nao_contem_proibidos(q, r):
+        return False
+
     s = r.status
     match q.acao_esperada:
         case "responder":
